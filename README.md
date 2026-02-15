@@ -17,18 +17,70 @@ Default provider is Expo Push Service. To swap to APNs/FCM, implement the `Deliv
 ## Quick Start
 
 ```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh   # install uv
-uv sync                                             # install dependencies
-cp .env.example .env                                # configure environment
-uv run uvicorn app.main:app --reload --port 8001    # start server
+curl -LsSf https://astral.sh/uv/install.sh | sh
+uv sync
+cp .env.example .env
+make start
 ```
 
-Or with Docker:
+Or with Docker: `make start-docker`
+
+## Local Dev Flow
+
+Typical cycle: start the server, register a token, send a notification, check it arrived.
 
 ```bash
-docker build -t push-notifications .
-docker run -p 8001:8000 push-notifications
+make start
 ```
+
+**Register a token** (defaults in `Makefile` — override any variable inline):
+
+```bash
+make register
+```
+
+**Send a notification:**
+
+```bash
+make send TITLE="Harsh Braking" BODY="Van 01 — 42 mph on A4"
+```
+
+**Send with a deep link:**
+
+```bash
+make send-deep TITLE="Event Alert" BODY="Van 01" DEEPLINK="events:evt-abc123"
+```
+
+**Broadcast by tag:**
+
+```bash
+make send-tags TAGS="org:090f99e5" TITLE="Maintenance" BODY="Tonight 02:00–02:30"
+```
+
+**Check what was sent:**
+
+```bash
+make list-notifications
+```
+
+**Inspect the database directly:**
+
+```bash
+make db-tokens              # all registered tokens
+make db-notifications       # recent notification logs
+make db-receipts            # delivery receipts
+make db-sql                 # open SQLite shell for ad-hoc queries
+```
+
+**List / update / remove tokens:**
+
+```bash
+make list-tokens
+make update-tags TOKEN_ID=<id> TAGS="env:production,org:090f99e5,role:cadmin"
+make unregister TOKEN_ID=<id>
+```
+
+Run `make` with no arguments to see all targets.
 
 ## How It Works
 
@@ -691,8 +743,8 @@ Tracks delivery receipts for background polling.
 ## Database Migrations
 
 ```bash
-uv run alembic upgrade head                          # run migrations
-uv run alembic revision --autogenerate -m "description"  # create new migration
+make migrate                                              # run migrations
+uv run alembic revision --autogenerate -m "description"   # new migration
 ```
 
 ## Design Decisions
